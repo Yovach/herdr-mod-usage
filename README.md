@@ -3,6 +3,8 @@
 A Herdr sidebar mod showing the account limits of **Mistral Vibe** and
 **Claude Code** side by side, in the style of T3 Code's Limits screen.
 
+![Usage limits](preview.png)
+
 - **Mistral Vibe** — plan, API and Vibe Code monthly budgets (spent / total,
   left, exhausted), reset date, pay-as-you-go state.
 - **Claude Code** — plan, 5-hour and 7-day windows with utilization and the
