@@ -12,28 +12,36 @@ Values refresh every 30 seconds. The panel redraws only when something it
 prints changes, so an idle minute causes no repaint at all; bar widths animate
 when a percentage moves.
 
-## How it reads them
+## JavaScript only
 
-- **Mistral** — `GET /v1/billing/budget` and `GET /v1/billing/subscription` on
-  `api.mistral.ai`, through Vibe's own platform credentials
-  (`vibe.core.platform_auth`). No key is copied or stored by the mod; it uses
-  the credential Vibe already resolves (API key or signed-in user).
-- **Claude** — `GET https://api.anthropic.com/api/oauth/usage` with the OAuth
-  token Claude Code stores in the login Keychain (`Claude Code-credentials`).
-  The helper reads it with `security` and never prints it.
+The mod is plain JavaScript. Its only external command is `/usr/bin/security`,
+to read the two login-Keychain items: Herdr mods have no Keychain API, and
+neither secret can be fetched without it. Everything else is `fetch`.
 
 Nothing is written, and no other network call is made.
+
+## How it reads them
+
+- **Mistral** — the API key Vibe stores in the Keychain (`ai.mistral.vibe`,
+  account `MISTRAL_API_KEY`), sent to `GET /v1/billing/budget` and
+  `GET /v1/billing/subscription` on `api.mistral.ai`.
+- **Claude** — the OAuth token Claude Code stores in the Keychain
+  (`Claude Code-credentials`), sent to
+  `GET https://api.anthropic.com/api/oauth/usage`.
+
+Neither secret is printed, logged or stored by the mod.
 
 ## Requirements
 
 - macOS (login Keychain via `security`).
 - Herdr 2.4.5 or later.
-- Mistral Vibe installed as a uv tool, so that its Python lives at
-  `~/.local/share/uv/tools/mistral-vibe/bin/python`.
+- Mistral Vibe signed in or set up once (`vibe --setup`), so its API key is in
+  the Keychain.
 - Claude Code installed and signed in (`claude` once).
-- `curl` and `jq` on `PATH`.
 
 Tested with Herdr 2.4.5, Vibe 3.2.1 and Claude Code 2.1.337.
+
+macOS may ask once whether `security` may read the Keychain item; allow it.
 
 ## Install
 
@@ -51,8 +59,9 @@ ln -s "$PWD/mods/tokens" ~/.config/herdr-app/mods/tokens
 ```
 
 Then add a block to a layout. Herdr replaces its shipped layouts on every
-start, so clone `main` first (`herdr-app do layout.clone '{"name":"main","as":"main-limits"}'`)
-and add this block to its `sidebar-lists` column:
+start, so clone `main` first
+(`herdr-app do layout.clone '{"name":"main","as":"main-limits"}'`) and add this
+block to its `sidebar-lists` column:
 
 ```json
 {
@@ -68,14 +77,14 @@ and add this block to its `sidebar-lists` column:
 
 ## Notes
 
-- `limits.py` imports `vibe.core.platform_auth._mistral`, a private module: a
-  Vibe update may move it and require a small adjustment.
-- Claude's endpoint is the one its CLI uses; if the OAuth token has expired,
+- Claude's endpoint is the one its CLI uses; when the OAuth token has expired,
   the section reads `unavailable` until Claude Code refreshes it.
 - Only percentages are available for Claude windows; Mistral budgets carry
   amounts and currency.
-- The mod ignores generated files (`gpui-kit.d.ts`, `jsconfig.json`) and
-  `__pycache__`.
+- A Vibe update that moves its Keychain service name would need the constant in
+  `data.js` adjusted.
+- Generated files (`gpui-kit.d.ts`, `jsconfig.json`) and `__pycache__` are
+  ignored.
 
 ## Uninstall
 
